@@ -1,0 +1,11 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "internal_model": "llama3.2",
+  "external_model": "llama3.2",
+  "external_max_class": 0,
+  "default_class": 1,
+  "max_context_chars": 8000,
+  "name_hints": ["Alice Example", "Bob Sample"],
+  "requests_per_minute": 30,
+  "tool_timeout_seconds": 5.0
+}
