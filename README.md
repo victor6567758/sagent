@@ -6,6 +6,26 @@ Nothing leaves your computer: the model runs locally and the sample tools only t
 
 ---
 
+## Table of contents
+
+- [Setup](#setup)
+- [Scope of this article](#scope-of-this-article)
+- [Part 1. Why both bans and full freedom fail](#part-1-why-both-bans-and-full-freedom-fail)
+- [Part 2. What a corporate AI agent is made of](#part-2-what-a-corporate-ai-agent-is-made-of)
+- [Part 3. Data: how to share company data with an agent](#part-3-data-how-to-share-company-data-with-an-agent)
+- [Part 4. Access control for an agent](#part-4-access-control-for-an-agent)
+- [Part 5. Tools and actions](#part-5-tools-and-actions)
+- [Part 6. Monitoring and safe operation](#part-6-monitoring-and-safe-operation)
+- [7. Project structure and lesson map](#7-project-structure-and-lesson-map)
+- [8. Examples: scenarios to read and run](#8-examples-scenarios-to-read-and-run)
+- [9. Running the unit tests](#9-running-the-unit-tests)
+- [10. Configuration](#10-configuration)
+- [11. Logging: what is written and what is not](#11-logging-what-is-written-and-what-is-not)
+- [12. Limitations and next steps](#12-limitations-and-next-steps)
+- [13. References](#13-references)
+
+---
+
 ## Setup
 
 **Requirements:**
@@ -33,26 +53,6 @@ Notes:
 
 ---
 
-## Table of contents
-
-- [Setup](#setup)
-- [Scope of this article](#scope-of-this-article)
-- [Part 1. Why both bans and full freedom fail](#part-1-why-both-bans-and-full-freedom-fail)
-- [Part 2. What a corporate AI agent is made of](#part-2-what-a-corporate-ai-agent-is-made-of)
-- [Part 3. Data: how to share company data with an agent](#part-3-data-how-to-share-company-data-with-an-agent)
-- [Part 4. Access control for an agent](#part-4-access-control-for-an-agent)
-- [Part 5. Tools and actions](#part-5-tools-and-actions)
-- [Part 6. Monitoring and safe operation](#part-6-monitoring-and-safe-operation)
-- [7. Project structure and lesson map](#7-project-structure-and-lesson-map)
-- [8. Examples: scenarios to read and run](#8-examples-scenarios-to-read-and-run)
-- [9. Running the unit tests](#9-running-the-unit-tests)
-- [10. Configuration](#10-configuration)
-- [11. Logging: what is written and what is not](#11-logging-what-is-written-and-what-is-not)
-- [12. Limitations and next steps](#12-limitations-and-next-steps)
-- [13. References](#13-references)
-
----
-
 ## Scope of this article
 
 Most material about AI-agent security starts with the threat landscape: attacks on language models, on retrieval (RAG) and on MCP tools, prompt injection, vulnerable MCP servers. This article does not repeat that.
@@ -68,9 +68,9 @@ The article is built step by step:
 
 ---
 
-# Part 1. Why both bans and full freedom fail
+## Part 1. Why both bans and full freedom fail
 
-## 1.1 AI is already part of daily work
+### 1.1 AI is already part of daily work
 
 AI agents are used today in:
 
@@ -88,7 +88,7 @@ Almost any field can be added to this list. In almost every task internal compan
 
 The rest of this article answers them.
 
-## 1.2 Neither extreme works
+### 1.2 Neither extreme works
 
 A company usually slides to one of two extremes.
 
@@ -110,7 +110,7 @@ flowchart LR
 
 The third way is **controlled usage**.
 
-## 1.3 Controlled usage: control autonomy, do not ban abilities
+### 1.3 Controlled usage: control autonomy, do not ban abilities
 
 The central idea: **agent security means controlling the agent's autonomy, not banning its capabilities.**
 
@@ -128,9 +128,9 @@ At the same time we protect what makes agents worth using: development speed, us
 
 ---
 
-# Part 2. What a corporate AI agent is made of
+## Part 2. What a corporate AI agent is made of
 
-## 2.1 An agent is not a chat
+### 2.1 An agent is not a chat
 
 A chat window answers questions. An agent is a **system with permissions and actions**. It has:
 
@@ -168,7 +168,7 @@ So threats do not appear only inside the model. They appear at the interfaces be
 
 **Try it.** `python examples/agent_reads_logs.py` (needs Ollama)
 
-## 2.2 Six places where security fails
+### 2.2 Six places where security fails
 
 Knowing where an agent can fail keeps any zone from being forgotten. There are six.
 
@@ -194,7 +194,7 @@ flowchart LR
 
 **Try it.** `python examples/agent_reads_logs.py` (needs Ollama)
 
-## 2.3 Reference architecture
+### 2.3 Reference architecture
 
 The most important rule of the article: **the agent must not talk to models, tools or external services directly.** An agent gets the same logic as an ordinary user: zero trust and least privilege. Before every action a checkpoint can block it, allow it, clean the data, or secure it in some other way.
 
@@ -241,7 +241,7 @@ How to read it:
 | Audit log | `audit.py` |
 | Monitoring and kill switch | `monitor.py` |
 
-## 2.4 Internal, external and combined inference
+### 2.4 Internal, external and combined inference
 
 Where should the model run?
 
@@ -268,11 +268,11 @@ flowchart TD
 
 ---
 
-# Part 3. Data: how to share company data with an agent
+## Part 3. Data: how to share company data with an agent
 
 Most real incidents with agents are data incidents, so this is the largest part. The lessons follow the data: classify it, reduce it, clean it at every border, and keep logs from leaking what the cleaning removed.
 
-## 3.1 Not all data is the same: five data classes
+### 3.1 Not all data is the same: five data classes
 
 Each class has a rule about which model may see it. The short code (D0 to D4) is used in the source code and in this table only.
 
@@ -298,7 +298,7 @@ class DataClass(IntEnum):
 
 **Try it.** `python examples/secret_pasted.py`
 
-## 3.2 First quality gate: data minimisation
+### 3.2 First quality gate: data minimisation
 
 The cheapest protection is to send less. "Send the whole ticket, the entire thread and all logs, the model will figure it out" is a bad pattern: every extra piece can leak, and it makes the answer worse. Extract only what the task needs: the error, a stack trace without tokens, the relevant log lines, anonymised identifiers.
 
@@ -306,7 +306,7 @@ Useful techniques: field allowlists, size limits, removing irrelevant content, a
 
 **In the code.** `Minimizer` in `minimizer.py` is configured in its constructor (`max_chars`, `keywords`, `max_lines`, `allowed_fields`, `dropped_keys`) and has small helpers (`select_fields`, `keep_relevant_lines`, `truncate`, `drop_attachments`). `ToolGateway` builds one from `policy.max_tool_output_chars`, so tool output is truncated. The input guardrail refuses an oversized message with `ask_reduce_context`.
 
-## 3.3 Clean data in five places, not in one
+### 3.3 Clean data in five places, not in one
 
 Cleaning input is only one of five places where data crosses a border. A single filter is never enough.
 
@@ -336,7 +336,7 @@ flowchart LR
 
 **Try it.** `python examples/agent_reads_logs.py` (needs Ollama)
 
-## 3.4 Personal data: what a guardrail must detect
+### 3.4 Personal data: what a guardrail must detect
 
 Personal data is more than phone numbers, emails and names:
 
@@ -375,13 +375,13 @@ class Detector:
 
 **Try it.** `python examples/personal_data.py`
 
-## 3.5 NDA data cannot be found with regex alone
+### 3.5 NDA data cannot be found with regex alone
 
 Personal data has formal signs; NDA data often has none. "We are launching a new system in August" looks harmless, unless it comes from a confidential roadmap. NDA status depends on context and origin, and there is no regular expression for "secret roadmap". That is why the next lessons insist on labelling sources and owners.
 
 **In the code.** `Classification.of()` uses a short list of hint words (`nda_terms` in the policy), matched with word boundaries so "agenda" does not trigger "nda". It is only a safety net. The real control is labelling at the source (lesson 3.10).
 
-## 3.6 The sanitisation pipeline
+### 3.6 The sanitisation pipeline
 
 Preparing a prompt is a pipeline:
 
@@ -407,7 +407,7 @@ Example: "Ivan Petrov, ivan.petrov@example.com, salary 350000, error in service 
 
 **Try it.** `python examples/personal_data.py`
 
-## 3.7 Four sanitisation methods
+### 3.7 Four sanitisation methods
 
 Asterisks everywhere can destroy what the model needs. Pick the method by what the model must do with the text.
 
@@ -422,7 +422,7 @@ Asterisks everywhere can destroy what the model needs. Pick the method by what t
 
 **Try it.** `python examples/personal_data.py`
 
-## 3.8 Reversible or irreversible?
+### 3.8 Reversible or irreversible?
 
 - **Irreversible redaction** throws the value away. Right for secrets, data the answer does not need, external models and low-trust cases.
 - **Reversible pseudonymisation** keeps the placeholder-to-value map inside the secured perimeter. Right for internal models and when the user needs a complete result. The model sees "[PERSON_1] confirmed a meeting with [PERSON_2]"; the user reads "Ivan confirmed a meeting with Maria".
@@ -464,7 +464,7 @@ def placeholder(self, kind: str, value: str) -> str:
 
 **Try it.** `python examples/live_model_sees_placeholders.py` (needs Ollama)
 
-## 3.9 A guardrail decision is more than block or allow
+### 3.9 A guardrail decision is more than block or allow
 
 Only block or allow would either annoy users or let too much through. There are six outcomes:
 
@@ -522,7 +522,7 @@ if matches := self.detector.prompt_injection(text):
 
 **Try it.** `python examples/secret_pasted.py`
 
-## 3.10 Enforce NDA rules at the source
+### 3.10 Enforce NDA rules at the source
 
 The most reliable place to enforce NDA rules is where the data lives: wiki pages, tickets, repositories, folders, logs, tables, CI artifacts, security reports. **Label these resources for AI**, so an agent or tool can decide before loading anything. A label says:
 
@@ -552,7 +552,7 @@ class ResourceLabels:
 
 **Try it.** `python examples/routing_by_label.py`
 
-## 3.11 The model must not be the only DLP
+### 3.11 The model must not be the only DLP
 
 "Ask the model to remove personal data and secrets before sending" is an anti-pattern. The model can miss data, hallucinate a classification, or be told by a prompt injection to remove nothing. It is not deterministic, so correctness is hard to prove or regression-test.
 
@@ -560,7 +560,7 @@ Use layers: deterministic checks, NER for personal data, secret scanners, labels
 
 **In the code.** The model is never asked to clean anything. Everything that decides is plain code in `detectors.py` and `guardrails.py`, so unit tests can cover it.
 
-## 3.12 Logs can leak data too
+### 3.12 Logs can leak data too
 
 Logs are needed for debugging and incidents, so they cannot be switched off, but they must be designed.
 
@@ -588,11 +588,11 @@ for key, value in fields.items():
 
 ---
 
-# Part 4. Access control for an agent
+## Part 4. Access control for an agent
 
 Part 3 was about what the agent sees. Part 4 is about **who the agent is** and what it may touch.
 
-## 4.1 An agent needs its own identity
+### 4.1 An agent needs its own identity
 
 The natural first idea is to let the agent work with exactly the access of the user who started it. It is a bad pattern:
 
@@ -611,7 +611,7 @@ Then you can always say which action was done by the agent and which by a human.
 
 **In the code.** `AgentIdentity` in `identity.py` holds the agent ID, the owner, the risk class and the exact set of tools the agent may use. Limits are tracked per agent ID (`limits.py`), and `TokenService.revoke_agent()` switches one agent off without affecting its owner.
 
-## 4.2 One broad token is an anti-pattern
+### 4.2 One broad token is an anti-pattern
 
 A common mistake follows right after the previous lesson: the agent gets its own account, but with one wide token that opens every internal system. The anti-pattern has these signs:
 
@@ -658,7 +658,7 @@ def verify(self, token: str, agent_id: str, initiator: str, tool: str,
     return True, "ok"
 ```
 
-## 4.3 One exit for model access: the AI proxy
+### 4.3 One exit for model access: the AI proxy
 
 How does the agent reach the model? The answer is the same as for tools: through a single point. An internal AI proxy collects all models and inference locations in one place. The agent always calls a language model through it, whether the model runs outside or inside the company.
 
@@ -731,11 +731,11 @@ for message in messages:
 
 ---
 
-# Part 5. Tools and actions
+## Part 5. Tools and actions
 
 Tools turn a language model into an agent. They also turn a mistake into a real event, because a tool changes something in the world.
 
-## 5.1 Tools only from a trusted registry
+### 5.1 Tools only from a trusted registry
 
 Every company has internal services, and it is convenient to give the agent a ready-made interface to them (an MCP server or a skill). But such a tool must be safe from the start, and **all tools must pass through a trusted registry.**
 
@@ -765,7 +765,7 @@ if spec.kind != "read" and not spec.supports_dry_run:
 self._tools[spec.name] = spec
 ```
 
-## 5.2 A tool call is a security boundary: the tool gateway
+### 5.2 A tool call is a security boundary: the tool gateway
 
 Calling a service API directly would be unsafe, and putting controls on every service does not scale. The answer is one place where every call is checked: the **tool gateway**.
 
@@ -820,7 +820,7 @@ if not self.killswitch.platform_up() or not self.killswitch.agent_enabled(agent_
 
 **Try it.** `python examples/poisoned_document.py`
 
-## 5.3 Safe alone, dangerous together
+### 5.3 Safe alone, dangerous together
 
 Some tools are harmless one by one and dangerous together:
 
@@ -856,7 +856,7 @@ if spec.kind == "external" and session.max_class >= self.policy.external_tool_bl
 
 **Try it.** `python examples/exfiltration_chain.py`
 
-## 5.4 Read and write have different risk
+### 5.4 Read and write have different risk
 
 Reading and writing are different kinds of risk and need different controls.
 
@@ -871,7 +871,7 @@ Keep rights small: if a tool only needs to read from a service, do not give it w
 
 **Try it.** `python examples/human_approval.py`
 
-## 5.5 When a human must approve
+### 5.5 When a human must approve
 
 "A human approves every action" makes the agent useless, and people will bypass the system. The real question is how critical an action is. An action is **critical** when a mistake could damage the company, its users, its customers or its infrastructure.
 
@@ -923,11 +923,11 @@ if rules.needs_approval(spec.kind, spec.critical):
 
 ---
 
-# Part 6. Monitoring and safe operation
+## Part 6. Monitoring and safe operation
 
 The last part is about what happens after launch: how to contain risky code, how to investigate, how to stop an agent, and how to decide that an agent is ready to run at all.
 
-## 6.1 Code execution needs a sandbox
+### 6.1 Code execution needs a sandbox
 
 If an agent runs code, it needs a sandbox. Companies usually have separate test, development and production environments, and each can have its own sandboxing rules.
 
@@ -954,7 +954,7 @@ if problems:
 
 **Try it.** `python examples/code_sandbox.py`
 
-## 6.2 After an incident you need facts, not guesses
+### 6.2 After an incident you need facts, not guesses
 
 The investigation needs facts. The log should say:
 
@@ -974,7 +974,7 @@ Just as important is what is **not** written in plain text: full personal data, 
 
 **Try it.** `python examples/audit_log.py`
 
-## 6.3 You must be able to stop an agent
+### 6.3 You must be able to stop an agent
 
 Sooner or later an agent will do something unexpected. Monitoring turns logs into alerts. Signals worth watching:
 
@@ -1032,7 +1032,7 @@ DEFAULT_RULES: dict[str, tuple[float, str]] = {
 
 **Try it.** `python examples/kill_switch.py`
 
-## 6.4 Deploy an agent like a product, not like a prompt
+### 6.4 Deploy an agent like a product, not like a prompt
 
 An agent is a service, not a prompt posted on an internal page. Before it goes live you should be able to say:
 
@@ -1049,7 +1049,7 @@ If this is not defined, the agent is not ready for production.
 
 **In the code.** `AgentManifest` in `risk.py` holds these answers as data, so code can validate them instead of a document nobody reads.
 
-## 6.5 Requirements by risk level
+### 6.5 Requirements by risk level
 
 Requirements depend on risk. A test agent and an agent that touches production must not get the same rules: identical rules would be too strict for the first or too weak for the second. This project uses four risk classes. The short code (R0 to R3) is used in the source code, in the `--risk` option and in this table only.
 
@@ -1062,7 +1062,7 @@ Requirements depend on risk. A test agent and an agent that touches production m
 
 **In the code.** `RISK_RULES` in `risk.py`, enforced by `ToolGateway` (check 5 and the approval check). Requirements that cannot be enforced at run time, such as isolation and red teaming for critical agents, are verified through the manifest.
 
-## 6.6 Minimum security checklist
+### 6.6 Minimum security checklist
 
 Before an agent runs inside a company, all of these must be answered with yes:
 
@@ -1094,7 +1094,7 @@ items = [
 
 **Try it.** `python examples/launch_checklist.py`
 
-## 6.7 Key takeaway
+### 6.7 Key takeaway
 
 A secure agent is not just a good prompt. Security is built around a **system of controls**, not around a single model: data classification, context minimisation, sanitisation of personal data, NDA content and secrets, controlled inference, agent identity, least privilege, trusted tools, a tool gateway, a sandbox, human approval, audit, monitoring and a kill switch.
 
@@ -1102,7 +1102,7 @@ AI can be used safely if you design not only the agent and its business value bu
 
 ---
 
-# 7. Project structure and lesson map
+## 7. Project structure and lesson map
 
 The code uses the standard `src` layout: the library is in `src/secure_agent/`, the scenario scripts in `examples/`, the unit tests in `tests/`. Each file is small and starts with a docstring. The numbers in brackets show which lessons of this article a file belongs to.
 
@@ -1201,7 +1201,7 @@ flowchart TD
 
 ---
 
-# 8. Examples: scenarios to read and run
+## 8. Examples: scenarios to read and run
 
 All scripts in `examples/` in one place. Each is a short scenario: read the docstring, run it from the project root and compare the output with the code.
 
@@ -1248,7 +1248,7 @@ print(agent.run("Why did billing fail today? Use the logs.").answer)
 
 ---
 
-# 9. Running the unit tests
+## 9. Running the unit tests
 
 Unit tests check the code. To see a scenario, use chapter 8.
 
@@ -1264,7 +1264,7 @@ pytest tests/test_tools.py   # one file
 
 ---
 
-# 10. Configuration
+## 10. Configuration
 
 All settings live in the `Policy` dataclass in `src/secure_agent/config.py`. Load a JSON file with `Policy.from_file("config/policy.json")`. Unknown keys raise an error on purpose: a typo in a security setting must never be silently ignored.
 
@@ -1287,7 +1287,7 @@ All settings live in the `Policy` dataclass in `src/secure_agent/config.py`. Loa
 
 ---
 
-# 11. Logging: what is written and what is not
+## 11. Logging: what is written and what is not
 
 There are two channels: the Python logger `secure_agent.audit` and an optional JSON-lines file (`audit_path`, or `--audit-file` in the chat).
 
@@ -1306,7 +1306,7 @@ There are two channels: the Python logger `secure_agent.audit` and an optional J
 
 ---
 
-# 12. Limitations and next steps
+## 12. Limitations and next steps
 
 This project is built for learning, so it is simplified on purpose.
 
@@ -1323,7 +1323,7 @@ Ideas for next iterations: an MCP-style tool server behind the registry, an NER-
 
 ---
 
-# 13. References
+## 13. References
 
 Starting points for further reading. Web addresses can change, so search for the title if a link moves.
 
